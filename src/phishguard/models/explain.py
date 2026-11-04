@@ -14,13 +14,13 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-from lightgbm import LGBMClassifier
 from scipy import sparse
 from sklearn.linear_model import LogisticRegression
 from sklearn.naive_bayes import ComplementNB
 from sklearn.pipeline import Pipeline
 
 from phishguard.domain import FeatureContribution
+from phishguard.models._lightgbm import LGBMClassifier
 from phishguard.models.pipelines import PrefitSoftVoting
 
 _PREFIX = {"word": "word", "char": "chars", "meta": "signal"}

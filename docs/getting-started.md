@@ -1,8 +1,9 @@
 # 🚀 Getting started
 
 This guide takes you from a fresh clone to a running, explainable phishing detector.
-You need **[uv](https://docs.astral.sh/uv/)** and nothing else. uv installs the right
-Python version for you.
+You need **[uv](https://docs.astral.sh/uv/)**. uv installs the right Python version for you.
+On **macOS** you also need the OpenMP runtime used by LightGBM: `brew install libomp`.
+Linux has it already (`libgomp1`), and the Docker image installs it.
 
 ```bash
 # macOS / Linux
@@ -130,6 +131,13 @@ rm -rf .venv && ln -s "$UV_PROJECT_ENVIRONMENT" .venv
 ```
 
 Check with `ls -lO .venv/lib/python3.*/site-packages/*.pth`. The flags column must not say `hidden`.
+</details>
+
+<details>
+<summary><b><code>Library not loaded: @rpath/libomp.dylib</code> (macOS)</b></summary>
+
+LightGBM links against OpenMP without bundling it. Install it with `brew install libomp`.
+PhishGuard then raises a clear `ImportError` instead of the raw `dlopen` error.
 </details>
 
 <details>

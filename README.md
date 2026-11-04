@@ -94,7 +94,8 @@ Details: [modeling](docs/modeling.md) · [report](docs/report/report.pdf) · [`r
 
 ## ⚡ Quickstart
 
-Requires only **[uv](https://docs.astral.sh/uv/)** (`curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`).
+Requires **[uv](https://docs.astral.sh/uv/)** (`curl -LsSf https://astral.sh/uv/install.sh | sh` or `brew install uv`),
+plus `brew install libomp` on macOS (OpenMP runtime for LightGBM).
 
 ```bash
 git clone https://github.com/DmytroPalahin/phishing-email-detection-system.git
