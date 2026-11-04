@@ -2,24 +2,25 @@
 data/*
 !data/README.md
 !data/samples/
-models/
-mlruns/
+# Leading "/" anchors to the repo root: a bare `models/` also matched src/phishguard/models/.
+/models/
+/mlruns/
 # Training reports ARE committed (small, reviewable), except bulky score dumps.
-reports/**/*.parquet
-reports/quick/
+/reports/**/*.parquet
+/reports/quick/
 
 # Local-only material (old prototype, personal notes): never committed
-legacy/
-private/
-.conda/
+/legacy/
+/private/
+/.conda/
 
 # ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
 *.py[cod]
 *.egg-info/
 .venv
-build/
-dist/
+/build/
+/dist/
 .eggs/
 
 # ── Tooling ──────────────────────────────────────────────────────────────────
