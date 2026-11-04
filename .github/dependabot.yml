@@ -1,3 +1,6 @@
+# One grouped PR per ecosystem per week instead of one PR per dependency.
+# Majors are included: CI validates them, and release-only actions should be
+# checked against their release notes before merging.
 version: 2
 updates:
   - package-ecosystem: uv
@@ -6,9 +9,14 @@ updates:
     groups:
       python-deps:
         patterns: ["*"]
+
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      github-actions:
+        patterns: ["*"]
+
   - package-ecosystem: docker
     directory: /
     schedule: {interval: weekly}
