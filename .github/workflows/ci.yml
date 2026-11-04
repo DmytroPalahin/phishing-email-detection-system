@@ -60,7 +60,7 @@ jobs:
         run: uv run pytest --cov --cov-report=xml --cov-report=term --junitxml=junit.xml
       - name: Upload coverage
         if: matrix.python == '3.13' && matrix.os == 'ubuntu-latest'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage
           path: |
@@ -80,7 +80,7 @@ jobs:
           uv venv /tmp/wheel-env
           uv pip install --python /tmp/wheel-env dist/*.whl
           /tmp/wheel-env/bin/phishguard version
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
