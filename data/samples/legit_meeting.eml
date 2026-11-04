@@ -1,0 +1,21 @@
+From: Claire Martin <claire.martin@acme.com>
+To: team@acme.com
+Subject: Re: data platform migration - next steps
+Date: Mon, 02 Nov 2026 16:02:00 +0100
+Message-ID: <x9y8z7@acme.com>
+Authentication-Results: mx.acme.com; spf=pass; dkim=pass; dmarc=pass
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Hi all,
+
+Thanks for the productive session today. To summarise the action items:
+
+- Dmytro will finish the S3 migration benchmark by Thursday.
+- Julien reviews the pull request for the Polars ingestion step.
+- I will schedule the go/no-go meeting for next Tuesday.
+
+The design document is on Confluence under Data Platform > Migration.
+
+Best,
+Claire

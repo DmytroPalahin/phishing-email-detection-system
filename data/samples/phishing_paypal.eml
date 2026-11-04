@@ -1,0 +1,36 @@
+From: "PayPal Security" <security@paypa1-support.top>
+Reply-To: billing-dept@protonmail.com
+To: customer@example.com
+Subject: Urgent: your account has been suspended
+Date: Tue, 03 Nov 2026 09:14:00 +0000
+Message-ID: <a1b2c3@paypa1-support.top>
+Authentication-Results: mx.example.com; spf=fail smtp.mailfrom=paypa1-support.top; dkim=none; dmarc=fail
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="b1"
+
+--b1
+Content-Type: text/plain; charset="utf-8"
+
+Dear customer,
+
+We detected unusual activity on your PayPal account. Your account has been
+suspended. To restore access, verify your identity within 24 hours:
+
+https://www.paypal.com/signin
+
+Failure to do so will result in permanent closure.
+
+PayPal Security Team
+
+--b1
+Content-Type: text/html; charset="utf-8"
+
+<html><body>
+<p>Dear customer,</p>
+<p>We detected <b>unusual activity</b> on your PayPal account. Your account has been suspended.</p>
+<p>To restore access, verify your identity within 24 hours:
+<a href="http://198.51.100.7/paypal/login.php">https://www.paypal.com/signin</a></p>
+<p>Failure to do so will result in permanent closure.</p>
+</body></html>
+
+--b1--

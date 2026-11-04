@@ -1,0 +1,57 @@
+# Full training run on the five public corpora (≈76k emails).
+#   uv run phishguard data build && uv run phishguard train --config configs/train.yaml
+dataset: data/processed/emails.parquet
+output_dir: models
+reports_dir: reports
+seed: 42
+max_chars: 20000
+n_jobs: -1
+
+candidates: [logreg, lightgbm, naive_bayes, ensemble]
+# Rank candidates on the *validation* split by recall at the quarantine threshold.
+selection_metric: recall_at_phishing
+
+split:
+  test_size: 0.2
+  val_size: 0.1
+
+# False-positive budgets on legitimate mail (chosen on validation data).
+thresholds:
+  phishing_max_fpr: 0.005    # ≤ 0.5 % of legitimate mail quarantined
+  suspicious_max_fpr: 0.03   # ≤ 3 % of legitimate mail gets a warning banner
+
+models:
+  logreg:
+    C: 8.0
+    word_max_features: 200000
+    word_ngram_max: 2
+    char_max_features: 300000
+    char_ngram_min: 3
+    char_ngram_max: 5
+    min_df: 3
+  lightgbm:
+    n_estimators: 600
+    learning_rate: 0.05
+    num_leaves: 63
+    colsample_bytree: 0.3
+    subsample: 0.8
+    word_max_features: 30000
+  naive_bayes:
+    alpha: 0.1
+    max_features: 100000
+  ensemble:
+    members: {logreg: 0.5, lightgbm: 0.4, naive_bayes: 0.1}
+
+cross_corpus:
+  enabled: true
+  model: logreg
+
+semantic:
+  enabled: true
+  encoder: lsa            # or "sbert" (uv sync --extra embeddings)
+  n_components: 256
+  n_campaigns: 12
+
+tracking:
+  mlflow: false           # uv sync --extra tracking, then set to true
+  experiment: phishguard
