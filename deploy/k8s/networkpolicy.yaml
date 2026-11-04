@@ -1,0 +1,15 @@
+# Only in-cluster callers in the same namespace (mail gateway, UI) may reach the API.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: phishguard-api
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: phishguard
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector: {}
+      ports:
+        - port: 8000

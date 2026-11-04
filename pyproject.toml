@@ -1,28 +1,181 @@
-[build-system]
-requires = ["setuptools>=61"]
-build-backend = "setuptools.build_meta"
-
 [project]
 name = "phishing-email-detection-system"
-version = "0.0.1"
-requires-python = ">=3.10"
+version = "1.0.0"
+description = "PhishGuard: production-grade phishing email detection with NLP, explainable indicators, semantic search and speech-to-text (vishing) support."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "Dmytro Palahin", email = "dmytro.palahin@gmail.com" }]
+requires-python = ">=3.11"
+keywords = [
+    "phishing",
+    "email-security",
+    "nlp",
+    "email-classification",
+    "semantic-search",
+    "speech-to-text",
+    "mlops",
+    "fastapi",
+]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Communications :: Email :: Filters",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Security",
+    "Typing :: Typed",
+]
 dependencies = [
-    "numpy>=1.24",
-    "pandas>=2.0",
-    "ipykernel",
+    "beautifulsoup4>=4.12",
+    "fastapi>=0.115",
+    "joblib>=1.4",
+    "lightgbm>=4.5",
+    "numpy>=1.26",
+    "pandas>=2.2",
+    "polars>=1.10",
+    "prometheus-client>=0.20",
+    "pyarrow>=16",
+    "pydantic>=2.8",
+    "pydantic-settings>=2.4",
+    "python-multipart>=0.0.9",
+    "pyyaml>=6.0",
+    "rich>=13.7",
+    "scikit-learn>=1.5",
+    "scipy>=1.13",
+    "typer>=0.12",
+    "uvicorn[standard]>=0.30",
 ]
 
 [project.optional-dependencies]
-dev = [
-    "pytest",
-    "ruff",
+# Dense multilingual sentence embeddings for semantic search (pulls PyTorch).
+embeddings = ["sentence-transformers>=3.0"]
+# Speech-to-Text for voicemail / vishing analysis (CTranslate2 Whisper).
+stt = [
+    "faster-whisper>=1.0",
+]
+# Experiment tracking.
+tracking = ["mlflow>=2.15"]
+# Interactive analyst demo UI.
+ui = ["streamlit>=1.38", "httpx>=0.27"]
+all = [
+    "phishing-email-detection-system[embeddings,stt,tracking,ui]",
 ]
 
-# ruff config
+[project.scripts]
+phishguard = "phishguard.cli:app"
+
+[project.urls]
+Homepage = "https://github.com/DmytroPalahin/phishing-email-detection-system"
+Documentation = "https://github.com/DmytroPalahin/phishing-email-detection-system/tree/main/docs"
+Repository = "https://github.com/DmytroPalahin/phishing-email-detection-system"
+Issues = "https://github.com/DmytroPalahin/phishing-email-detection-system/issues"
+Changelog = "https://github.com/DmytroPalahin/phishing-email-detection-system/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = [
+    "basedpyright>=1.18",
+    "httpx>=0.27",
+    "hypothesis>=6.100",
+    "pre-commit>=3.8",
+    "pytest>=8.3",
+    "pytest-cov>=5.0",
+    "ruff>=0.6",
+]
+# Figures for the LaTeX report and notebooks.
+report = ["matplotlib>=3.9", "jupyter>=1.1"]
+
+[build-system]
+requires = ["uv_build>=0.8.0,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+default-groups = ["dev"]
+
+[tool.uv.build-backend]
+module-name = "phishguard"
+
+# ── Ruff ───────────────────────────────────────────────────────────────────────
 [tool.ruff]
-line-length = 88
-fix = true
+line-length = 100
+target-version = "py311"
+src = ["src", "tests", "scripts"]
+extend-exclude = ["legacy", "notebooks"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "B", "UP", "SIM"]
-ignore = ["E501"]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "B",   # flake8-bugbear
+    "UP",  # pyupgrade
+    "SIM", # flake8-simplify
+    "C4",  # flake8-comprehensions
+    "PTH", # flake8-use-pathlib
+    "RUF", # ruff-specific
+    "N",   # pep8-naming
+    "S",   # flake8-bandit (security)
+    "BLE", # blind except
+    "ARG", # unused arguments
+    "PL",  # pylint subset
+    "D",   # pydocstyle
+]
+ignore = [
+    "D105",    # magic-method docstrings
+    "D107",    # __init__ docstrings (documented on the class)
+    "PLR0913", # too many arguments: explicit keyword args are fine in ML code
+    "PLR2004", # magic values: thresholds are documented constants
+    "S301",    # pickle/joblib: artifacts are checksum-verified, see docs/adr/0004
+    "S105",    # "hardcoded password": false positives on placeholder *TOKEN* constants
+    "S106",    # idem (token_pattern=...)
+    "S311",    # `random` is only used for synthetic data, never for security
+    "PLR0917", # Typer commands expose options as parameters
+]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.pep8-naming]
+# X / X_train are the sklearn convention for feature matrices.
+ignore-names = ["X", "X_*", "Xs"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "D", "PLR2004", "PLC0415", "ARG", "E501", "N806", "PLW0108", "RUF043"]
+"src/phishguard/api/app.py" = ["PLR0915"]  # route definitions live in the factory
+"scripts/**" = ["D", "T201"]
+
+# ── Type checking ──────────────────────────────────────────────────────────────
+[tool.basedpyright]
+include = ["src"]
+pythonVersion = "3.11"
+typeCheckingMode = "standard"
+reportMissingTypeStubs = false
+
+# ── Pytest ─────────────────────────────────────────────────────────────────────
+[tool.pytest.ini_options]
+minversion = "8.0"
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = ["-ra", "--strict-markers", "--strict-config", "--import-mode=importlib"]
+markers = [
+    "slow: tests that train models end-to-end (deselect with -m 'not slow')",
+    "requires_data: tests that need the real datasets under data/raw",
+]
+filterwarnings = ["error::DeprecationWarning:phishguard.*"]
+
+[tool.coverage.run]
+source = ["phishguard"]
+branch = true
+omit = ["src/phishguard/ui/*", "src/phishguard/speech/whisper.py", "src/phishguard/semantic/sbert.py"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+fail_under = 85
+exclude_also = ["if TYPE_CHECKING:", "raise NotImplementedError", "@overload", "\\.\\.\\."]
