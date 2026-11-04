@@ -1,0 +1,817 @@
+%% =============================================================================
+%%  PhishGuard: Technical Report
+%%  Build:  make report      (regenerates figures + tables from reports/, then latexmk)
+%%  or:     cd docs/report && latexmk -pdf report.tex
+%%  All numbers come from generated/*.tex, written by scripts/make_figures.py from
+%%  reports/metrics.json, so the report cannot drift from the trained model.
+%% =============================================================================
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[scaled=0.92]{inconsolata}
+\usepackage[a4paper,margin=2.3cm]{geometry}
+\usepackage[final]{microtype}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,longtable}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[most]{tcolorbox}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds,calc}
+\usepackage{fontawesome5}
+\usepackage[colorlinks=true,linkcolor=NavyBlue,urlcolor=NavyBlue,citecolor=NavyBlue]{hyperref}
+\usepackage[nameinlink,capitalise]{cleveref}
+
+\input{generated/numbers.tex}
+
+%% ---------- Look & feel -------------------------------------------------------
+\definecolor{pgblue}{HTML}{2A78D6}
+\definecolor{pgorange}{HTML}{EB6834}
+\definecolor{pgaqua}{HTML}{1BAF7A}
+\definecolor{pgink}{HTML}{0B0B0B}
+\definecolor{pgmuted}{HTML}{52514E}
+\definecolor{pgsurface}{HTML}{F4F3F0}
+
+\titleformat{\section}{\Large\bfseries\color{pgink}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{pgink}}{\thesubsection}{0.8em}{}
+\setlength{\parskip}{0.45em}
+\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{3em} % long \texttt identifiers cannot be hyphenated
+\setlist{itemsep=0.15em,topsep=0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{pgmuted}PhishGuard: Technical Report}
+\fancyhead[R]{\small\color{pgmuted}v1.0.0}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\newtcolorbox{keyidea}[1][Key idea]{colback=pgsurface,colframe=pgblue,boxrule=0.6pt,
+  arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,
+  title={\faLightbulb[regular]\ #1}}
+\newtcolorbox{pitfall}[1][Pitfall]{colback=pgsurface,colframe=pgorange,boxrule=0.6pt,
+  arc=2pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\bfseries\small,
+  title={\faExclamationTriangle\ #1}}
+
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+  frame=single,rulecolor=\color{pgmuted!40},backgroundcolor=\color{pgsurface},
+  breaklines=true,showstringspaces=false,xleftmargin=4pt,xrightmargin=4pt,
+  keywordstyle=\color{pgblue}\bfseries,commentstyle=\color{pgmuted}}
+
+\newcommand{\code}[1]{\texttt{#1}}
+% \input is not expandable inside tabular (breaks \bottomrule); the primitive is.
+\makeatletter\newcommand{\tablerows}[1]{\@@input #1 }\makeatother
+\newcommand{\repo}{\href{https://github.com/DmytroPalahin/phishing-email-detection-system}{github.com/DmytroPalahin/phishing-email-detection-system}}
+
+%% =============================================================================
+\begin{document}
+
+\begin{titlepage}
+  \centering
+  \vspace*{2.5cm}
+  {\Huge\bfseries PhishGuard\par}
+  \vspace{0.6cm}
+  {\LARGE Explainable Phishing Email Detection\\[0.2em] with NLP, Semantic Search and Speech-to-Text\par}
+  \vspace{1.2cm}
+  {\large Technical Report, version 1.0.0\par}
+  \vspace{2cm}
+  {\Large Dmytro Palahin\par}
+  \vspace{0.3cm}
+  {\small\repo\par}
+  \vfill
+  \begin{tcolorbox}[colback=pgsurface,colframe=pgmuted!50,boxrule=0.4pt,arc=2pt,width=0.9\textwidth]
+  \small
+  \textbf{Abstract.} Phishing remains the main entry point of cyber-attacks against organisations.
+  This report presents \emph{PhishGuard}, an end-to-end system that turns unstructured
+  messages (MIME emails, HTML, voicemails) into an explainable verdict. It combines
+  (i) a natural-language-processing model over word and character TF-IDF features with
+  30 engineered signals, (ii) a rule engine of 18 human-readable indicators,
+  (iii) a semantic index that retrieves similar labelled emails and discovers campaigns, and
+  (iv) a speech-to-text front-end for voice phishing. On \FinalRows{} deduplicated emails
+  from five public corpora, the champion model (\ChampionName) reaches a ROC-AUC of
+  \TestRocAuc{} and catches \RecallAtPhish{} of malicious emails while quarantining only
+  \FprAtPhish{} of legitimate ones, at a median latency of \LatencyPFifty{}\,ms per email on one CPU core.
+  A leave-one-corpus-out study quantifies how much of that performance transfers to unseen
+  mail sources and motivates the defence-in-depth design. The report is written as a
+  self-contained reference: it explains every concept from first principles, so readers new
+  to NLP, information retrieval or MLOps can follow it end to end.
+  \end{tcolorbox}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+%% =============================================================================
+\section{Introduction}
+
+Email is the most common delivery channel for social engineering. An attacker does not
+need to break cryptography or exploit memory corruption. It is enough to convince one person to
+click a link, open an attachment, wire money or read a one-time code over the phone.
+The defender's problem is a text-understanding problem: decide, from an unstructured and
+adversarial message, whether its \emph{intent} is malicious.
+
+This project started as a notebook prototype (TF-IDF + LightGBM, Naive Bayes and an LSTM)
+and was rebuilt as a production-grade system. The goals were to make it correct,
+explainable, reproducible and deployable, and to document it well enough that it can be
+learned from.
+
+\paragraph{Contributions.}
+\begin{enumerate}
+  \item An \textbf{ingestion layer} for unstructured email (RFC~5322/MIME, mbox, HTML, attachments,
+        defanged URLs) that never fails on malformed input.
+  \item A \textbf{leakage-aware NLP pipeline} serialised as a single artifact, which removes
+        train/serve skew, with exact per-prediction attributions.
+  \item A \textbf{rule engine} encoding 18 phishing techniques, including header spoofing and
+        authentication failures that public corpora cannot teach a model.
+  \item An \textbf{evaluation protocol} built around false-positive budgets, calibration and
+        cross-corpus generalisation rather than accuracy.
+  \item \textbf{Semantic analysis}: latent semantic embeddings, similarity search as analyst
+        evidence and as an independent second opinion, and unsupervised campaign discovery.
+  \item A \textbf{speech-to-text} extension (Whisper) for voicemail phishing and vishing.
+  \item \textbf{MLOps}: uv-locked environments, typed and tested code (95\,\% coverage), CI/CD,
+        a hardened container and Kubernetes manifests.
+\end{enumerate}
+
+\paragraph{How to read this report.} \Cref{sec:background} is a primer on every technique
+used, from email headers to Whisper. Readers familiar with the field can skip to the data
+(\cref{sec:data}), the system (\cref{sec:design}) and the results (\cref{sec:results}).
+\Cref{app:glossary} is an A--Z glossary.
+
+%% =============================================================================
+\section{Problem statement and threat model}\label{sec:problem}
+
+\subsection{Definitions}
+\begin{description}
+  \item[Spam] unsolicited bulk email, usually commercial (pharmacy, replicas, stock pumps).
+  \item[Phishing] email impersonating a trusted entity in order to steal credentials or payment data.
+  \item[Advance-fee fraud (``419'')] a story (inheritance, lottery) leading to a request for money.
+  \item[Business Email Compromise (BEC)] impersonation of an executive or supplier to redirect payments.
+  \item[Callback phishing / TOAD] telephone-oriented attack delivery: a fake invoice asks the victim to \emph{call} a number.
+  \item[Vishing] voice phishing over the phone or through voicemail.
+\end{description}
+The public corpora mix spam, phishing and fraud (\cref{sec:data}). We therefore frame the
+task as \textbf{malicious vs.\ legitimate} classification, and we report per-corpus results.
+
+\subsection{Threat model}
+The attacker controls the full content of the message: subject, body, HTML, display name,
+links and attachments. They also control which infrastructure they send from (cheap
+domains, compromised accounts, free mailboxes). They do not control the receiving
+gateway's SPF/DKIM/DMARC evaluation. They adapt: templates change weekly and text is
+obfuscated (\code{p@ypal}, \code{<b>P</b>ayPal}, look-alike Unicode domains).
+
+\subsection{Requirements}
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+\textbf{Requirement} & \textbf{Rationale and how it is met} \\
+\midrule
+Low false-positive rate & Blocking a real invoice is costly. Thresholds come from an FPR budget (\cref{sec:thresholds}). \\
+Explainability & Analysts and users need reasons: indicators, attributions and neighbours (\cref{sec:design}). \\
+Generalisation & Measured by leave-one-corpus-out evaluation (\cref{sec:crosscorpus}). \\
+Low latency, CPU only & Inline scoring at the gateway: \LatencyPFifty{}\,ms median (\cref{sec:results}). \\
+Robust ingestion & Real mail is malformed. The parser degrades gracefully and never raises. \\
+Safety & Never contact attacker infrastructure: all URL features are lexical. \\
+Operability & Probes, metrics, versioned artifacts, integrity checks (\cref{sec:mlops}). \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%% =============================================================================
+\section{Background: the concepts from first principles}\label{sec:background}
+
+\subsection{Email is unstructured data}
+An email is a text file defined by RFC~5322: \emph{headers} (\code{From}, \code{Reply-To},
+\code{Subject}, \code{Received}, \code{Authentication-Results}, \ldots) followed by a body.
+MIME (RFC~2045--2049) turns the body into a tree of parts: \code{multipart/alternative}
+holds a \code{text/plain} and a \code{text/html} version, and \code{multipart/mixed} adds
+attachments. Each part has its own charset and transfer encoding (base64, quoted-printable).
+Turning this into clean text is the first NLP task. PhishGuard uses Python's standard
+\code{email} package with the modern \code{policy.default}, plus lenient fallbacks for
+wrong charsets.
+
+\textbf{SPF, DKIM, DMARC} authenticate the sender. SPF lists the IPs allowed to send for a
+domain, DKIM signs the message cryptographically, and DMARC tells receivers what to do when
+both fail and checks \emph{alignment} with the visible \code{From} domain. The gateway
+writes the results into \code{Authentication-Results}, which PhishGuard reads.
+
+\subsection{Text representation: from strings to vectors}
+Machine-learning models need numbers. The \emph{vector space model} represents a document
+$d$ as a vector over a vocabulary of terms.
+\begin{itemize}
+  \item \textbf{Tokenisation} splits text into terms: words, word $n$-grams (sequences of
+        $n$ words) or character $n$-grams (sequences of $n$ characters).
+  \item \textbf{Normalisation} reduces superficial variation: lower-casing, Unicode NFKC,
+        and masking of entities such as URLs and numbers (\cref{sec:features}).
+  \item \textbf{TF-IDF} weights a term by how often it occurs in the document (term
+        frequency) and how rare it is across the corpus (inverse document frequency):
+\end{itemize}
+\begin{equation}
+  \operatorname{tfidf}(t,d) = \bigl(1 + \log \operatorname{tf}(t,d)\bigr)\cdot
+  \Bigl(\log\frac{1+N}{1+\operatorname{df}(t)} + 1\Bigr),
+  \qquad \mathbf{x}_d \leftarrow \frac{\mathbf{x}_d}{\lVert \mathbf{x}_d\rVert_2},
+\end{equation}
+where $N$ is the number of documents and $\operatorname{df}(t)$ the number of documents containing $t$.
+Frequent words like ``the'' get low weight. Distinctive words like ``verify'' get high weight.
+
+\begin{keyidea}[Why character n-grams?]
+The 4-grams of ``p@ypal'' (\code{p@yp}, \code{@ypa}, \code{ypal}) share \code{ypal} with
+``paypal''. Character $n$-grams make the model robust to obfuscation, typos and morphology,
+such as French inflections, without any language-specific stemmer.
+\end{keyidea}
+
+\subsection{Linear classifiers: logistic regression}
+Logistic regression models the probability that $y=1$ (malicious) as
+\begin{equation}
+  p(y=1\mid\mathbf{x}) = \sigma(\mathbf{w}^\top\mathbf{x}+b), \qquad \sigma(z)=\frac{1}{1+e^{-z}},
+\end{equation}
+and learns $\mathbf{w}$ by minimising the regularised cross-entropy
+$\sum_i -\bigl[y_i\log p_i + (1-y_i)\log(1-p_i)\bigr] + \frac{1}{2C}\lVert\mathbf{w}\rVert^2$.
+The log-odds $\log\frac{p}{1-p} = \sum_j w_j x_j + b$ decompose \emph{exactly} into
+per-feature contributions $w_j x_j$. That decomposition is the attribution PhishGuard reports.
+
+\subsection{Gradient-boosted decision trees: LightGBM}
+Boosting builds an additive model $F(\mathbf{x})=\sum_{m=1}^{M}\eta\, f_m(\mathbf{x})$ in which each tree
+$f_m$ fits the gradient of the loss of the current ensemble. LightGBM grows trees
+leaf-wise on histogram-binned features and handles sparse inputs natively. Its
+\code{pred\_contrib} option returns exact \textbf{TreeSHAP} values $\phi_j$ with
+$F(\mathbf{x}) = \phi_0 + \sum_j \phi_j$, the Shapley-value attribution of the raw score to each feature.
+
+\subsection{Naive Bayes}
+Multinomial Naive Bayes assumes words are independent given the class:
+$\log p(y\mid d) \propto \log p(y) + \sum_{t\in d} \log p(t\mid y)$. \emph{Complement} NB
+estimates the parameters from the complement of each class. That stabilises it on
+imbalanced text (Rennie et al., 2003). It is the classic spam filter (Graham's ``A Plan for Spam'').
+
+\subsection{Semantic analysis and semantic search}
+Lexical models match \emph{words}. Semantic models match \emph{meaning}.
+\begin{itemize}
+  \item \textbf{Latent Semantic Analysis (LSA)} factorises the TF-IDF matrix with a truncated
+        singular value decomposition, $X \approx U_k\Sigma_k V_k^\top$, and represents a document
+        by its $k$ coordinates in the latent space. Terms that co-occur (``password'', ``verify'',
+        ``login'') load on the same latent dimensions. Two emails can then be close without
+        sharing words.
+  \item \textbf{Sentence embeddings} (Sentence-BERT) map a text to a dense vector with a
+        transformer trained so that paraphrases are close. Multilingual models align
+        languages in one space.
+  \item \textbf{Cosine similarity} $\cos(\mathbf{q},\mathbf{d}) = \frac{\mathbf{q}^\top\mathbf{d}}{\lVert\mathbf{q}\rVert\lVert\mathbf{d}\rVert}$
+        ranks neighbours. With unit-norm vectors it is a dot product, so searching $n$
+        documents is a single matrix-vector product.
+  \item \textbf{$k$-nearest-neighbour voting} turns retrieval into an independent classifier.
+\end{itemize}
+
+\subsection{Speech-to-Text (STT)}
+Whisper (Radford et al., 2022) is an encoder-decoder transformer trained on 680k hours of
+weakly supervised audio. Audio is resampled to 16\,kHz and converted to a log-Mel
+spectrogram. The encoder produces acoustic representations, and the decoder generates text
+tokens autoregressively, with language identification as a special first token.
+\emph{faster-whisper} re-implements it on CTranslate2 with int8 quantisation for fast CPU
+inference. Voice-activity detection (VAD) skips silence. STT quality is measured by
+\textbf{word error rate}, $\text{WER} = \frac{S+D+I}{N}$ (substitutions, deletions and
+insertions over reference words).
+
+\subsection{Evaluation of a binary detector}\label{sec:eval-bg}
+For a threshold $\tau$, an email is flagged when its score $s>\tau$. The confusion matrix
+gives TP, FP, TN and FN, from which
+\begin{align*}
+  \text{recall (TPR)} &= \tfrac{TP}{TP+FN}, &
+  \text{FPR} &= \tfrac{FP}{FP+TN}, &
+  \text{precision} &= \tfrac{TP}{TP+FP}.
+\end{align*}
+The \textbf{ROC curve} plots TPR against FPR over all $\tau$, and ROC-AUC is the probability
+that a random malicious email scores above a random legitimate one. The
+\textbf{precision-recall curve} and its area (average precision) are more sensitive when
+positives are rare. \textbf{Calibration} asks whether a score of 0.8 means ``80\,\% of such
+emails are malicious''. It is measured by the Brier score $\frac{1}{n}\sum_i (s_i-y_i)^2$
+and the expected calibration error $\text{ECE}=\sum_b \frac{|B_b|}{n}\,|\bar{y}_b-\bar{s}_b|$ over score bins $B_b$.
+
+\begin{pitfall}[Accuracy is misleading]
+With 1 phishing email in 1{,}000, a model that never flags anything is 99.9\,\% accurate.
+Security teams reason in \emph{recall at a fixed false-positive budget}.
+\end{pitfall}
+
+%% =============================================================================
+\section{Data}\label{sec:data}
+
+\subsection{Corpora}
+Five public corpora, distributed together on Kaggle (Al-Subaiey et al., 2024), cover two
+decades of malicious email (\cref{tab:corpora}).
+
+\begin{table}[H]
+\centering\small
+\caption{Corpora. ``1'' means \emph{spam} in Enron, Ling and CEAS, but \emph{phishing} or \emph{fraud} in Nazario and Nigerian.}
+\label{tab:corpora}
+\begin{tabular}{@{}llrcl@{}}
+\toprule
+Corpus & Era & Raw rows & Headers & Positive class \\
+\midrule
+CEAS 2008 & 2008 & 39{,}154 & yes & spam / phishing \\
+Enron-Spam & 2000--2005 & 29{,}767 & no & spam \\
+Ling-Spam & $\sim$2000 & 2{,}859 & no & spam \\
+Nazario & 2005--2017 & 1{,}565 & yes & phishing only \\
+Nigerian fraud & 1998--2007 & 3{,}332 & yes & advance-fee fraud only \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cleaning}
+The pipeline (\code{phishguard data build}, Polars) harmonises the schemas and fingerprints
+each email's normalised content. It drops fingerprints with conflicting labels (\ConflictsRemoved{}
+rows) and duplicates (\DuplicatesRemoved{} rows). \RawRows{} raw rows become \FinalRows{}
+unique emails (\cref{fig:dataset}).
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/fig_dataset.pdf}
+  \caption{Composition after deduplication. Two corpora contain only malicious mail.}
+  \label{fig:dataset}
+\end{figure}
+
+\subsection{Three pitfalls and how they are handled}
+\begin{pitfall}[1. Duplicates leak]
+Spam is sent to thousands of mailboxes. Copies on both sides of a random split turn
+evaluation into a memory test. Content fingerprinting \emph{before} splitting removes them.
+\end{pitfall}
+\begin{pitfall}[2. Corpus identity is a shortcut]
+Nazario and Nigerian contain only malicious mail, and Enron and Ling have no headers. A
+feature such as ``has a sender header'' or a tokenisation quirk (``hello , world .'') leaks
+the corpus, and therefore the label. PhishGuard (i) excludes header features from the learned
+model, (ii) normalises away tokenisation artefacts, and (iii) measures the residual effect
+with leave-one-corpus-out evaluation.
+\end{pitfall}
+\begin{pitfall}[3. Unrealistic base rate]
+The cleaned set is 54\,\% malicious, against well under 1\,\% phishing in a filtered inbox.
+Precision is therefore optimistic. Thresholds are defined by FPR on legitimate mail, which does not depend on the base rate.
+\end{pitfall}
+
+%% =============================================================================
+\section{System design}\label{sec:design}
+
+\begin{figure}[H]
+\centering
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=pgmuted!70,rounded corners=2pt,fill=white,align=center,
+              minimum height=1.05cm,minimum width=2.7cm,text width=2.6cm,inner sep=3pt},
+  layer/.style={draw=none,rounded corners=4pt,fill=pgsurface,inner sep=7pt},
+  arr/.style={-{Stealth[length=2.2mm]},thick,draw=pgmuted},
+  lab/.style={font=\scriptsize\bfseries,text=pgmuted,anchor=south west,inner sep=2pt}
+]
+  % column x: 0 | 3.4 | 6.8 | 10.2 | 13.6 | 17.0 ; row y: 1.15 | -1.15 | -3.3
+  \node[box] (eml) at (0,1.15)   {\faEnvelope\ .eml, mbox,\\raw, JSON};
+  \node[box] (aud) at (0,-1.15)  {\faMicrophone\ voicemail,\\call audio};
+  \node[box] (mime) at (3.4,1.15) {MIME parser\\HTML$\to$text, links};
+  \node[box] (stt) at (3.4,-1.15) {Speech-to-Text\\(Whisper)};
+  \node[box,fill=pgblue!10] (email) at (6.8,0) {\textbf{Email}\\domain\\model};
+  \node[box] (prep) at (10.2,1.15) {Preprocessor\\normalise, 30 signals};
+  \node[box] (rules) at (10.2,-1.15) {Rule engine\\18 indicators};
+  \node[box] (model) at (13.6,1.15) {TF-IDF model\\LR, GBDT, NB};
+  \node[box,fill=pgorange!12] (dec) at (13.6,-1.15) {Decision\\FPR thresholds\\+ escalation};
+  \node[box,fill=pgaqua!14] (pred) at (17.0,-1.15) {\textbf{Prediction}\\verdict, score,\\reasons, neighbours};
+  \node[box] (idx) at (10.2,-3.4) {Semantic index\\LSA / SBERT, kNN};
+  \draw[arr] (eml) -- (mime);
+  \draw[arr] (aud) -- (stt);
+  \draw[arr] (mime.east) -- (email.north west);
+  \draw[arr] (stt.east) -- (email.south west);
+  \draw[arr] (email.north east) -- (prep.west);
+  \draw[arr] (email.south east) -- (rules.west);
+  \draw[arr] (prep) -- (model);
+  \draw[arr] (model) -- (dec);
+  \draw[arr] (rules) -- (dec);
+  \draw[arr] (dec) -- (pred);
+  \draw[arr] (email.south) |- (idx.west);
+  \draw[arr] (idx.east) -| (pred.south);
+  \begin{scope}[on background layer]
+    \node[layer,fit=(eml)(aud)(mime)(stt)] (l1) {};
+    \node[layer,fit=(prep)(rules)(model)(dec)] (l2) {};
+    \node[layer,fit=(idx)] (l3) {};
+  \end{scope}
+  \node[lab] at (l1.north west) {\textcircled{1} ingestion of unstructured data};
+  \node[lab] at (l2.north west) {\textcircled{2} detection core};
+  \node[lab] at (l3.north west) {\textcircled{3} semantic context};
+\end{tikzpicture}}
+\caption{Architecture. Unstructured inputs become one typed \code{Email}. Independent components score, explain and contextualise it.}
+\label{fig:arch}
+\end{figure}
+
+\subsection{Principles}
+\begin{description}
+  \item[Parse once, at the edge.] Only \code{ingestion/} knows about MIME, charsets and HTML.
+  \item[One artifact, no skew.] Preprocessing is a scikit-learn transformer stored
+        \emph{inside} the pipeline. Training and serving execute identical code. The prototype's
+        hand-written inference path had diverged: \code{pd.factorize} gave the same sender
+        domain different integers at training and inference time.
+  \item[Explainable by construction.] Rules give evidence, the model gives exact
+        attributions, and retrieval gives verifiable neighbours.
+  \item[Defence in depth.] The final verdict is $\max(\text{model verdict},\text{rule verdict})$.
+        Two or more high-severity indicators escalate to \emph{suspicious}, and rules never downgrade.
+  \item[Optional heavy dependencies.] STT, transformer embeddings, MLflow and the UI are
+        extras. The core runs on CPU with a small footprint.
+\end{description}
+
+\subsection{Domain model}
+Every boundary exchanges validated pydantic models: \code{Email} (subject, body, HTML,
+links, attachments, authentication results, transcripts), \code{Indicator} (code, severity,
+evidence), \code{Thresholds}, and \code{Prediction} (verdict, score, model verdict, indicators,
+attributions, neighbours, semantic score, model version). The REST schema is generated from these types.
+
+%% =============================================================================
+\section{Features and rules}\label{sec:features}
+
+\subsection{Normalisation}
+\begin{lstlisting}
+"URGENT: pay $1,000 at http://evil.io now!"  ->  "urgent pay __money__ at __url__ now"
+\end{lstlisting}
+The steps are NFKC, lower-casing, masking of URLs, addresses, amounts, phone numbers and
+numbers, then punctuation removal and whitespace collapse. HTML is converted to text with
+inline tags joined \emph{without} separators, which also undoes the \code{<b>P</b>ayPal}
+obfuscation.
+
+\subsection{Engineered signals}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Group & Signals (30 in total) \\
+\midrule
+Text shape (9) & log length, log words, subject length, uppercase ratio, digit ratio, ``!'' count, ALL-CAPS subject, reply prefix, obfuscated tokens \\
+HTML (3) & has HTML, \code{<form>} count, link-text mismatch (anchor shows domain A, links to B) \\
+URLs (12) & count, unique domains, max length, HTTPS ratio, raw-IP host, shortener, punycode/IDN, ``@'' in authority, subdomain depth, abused TLD, non-standard port, credential keywords \\
+Lexicons (6) & urgency, credentials, financial lure, threat, vishing, brands (bilingual EN/FR) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+The lexicons encode Cialdini's persuasion principles (urgency, authority, fear, greed),
+which every phishing email exploits. They are dense, interpretable and transfer across corpora.
+
+\subsection{Rule engine}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Severity & Indicator & Technique detected \\
+\midrule
+high & \code{LINK\_TEXT\_MISMATCH} & visible link text names another domain than the target \\
+high & \code{DISPLAY\_NAME\_SPOOF} & display name shows a brand or address not matching the sender \\
+high & \code{AUTHENTICATION\_FAILURE} & SPF / DKIM / DMARC fail \\
+high & \code{IP\_ADDRESS\_URL}, \code{URL\_WITH\_AT\_SYMBOL}, \code{PUNYCODE\_DOMAIN} & host hiding and homograph domains \\
+high & \code{DANGEROUS\_ATTACHMENT} & executables, scripts, disk images, HTML smuggling, macros \\
+high/med. & \code{CREDENTIAL\_REQUEST} & asks for passwords or card data (high if a link or form is present) \\
+high & \code{VOICE\_SOCIAL\_ENGINEERING} & vishing scripts in voicemail transcripts \\
+medium & \code{URGENT\_LANGUAGE}, \code{THREAT\_LANGUAGE}, \code{FINANCIAL\_LURE} & persuasion cues \\
+medium & \code{BRAND\_IMPERSONATION}, \code{REPLY\_TO\_MISMATCH} & sender/brand inconsistency \\
+medium & \code{CALLBACK\_PHISHING}, \code{SHORTENED\_URL}, \code{NONSTANDARD\_PORT} & TOAD and link hiding \\
+low & \code{SUSPICIOUS\_TLD}, \code{ARCHIVE\_ATTACHMENT} & weak signals \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+%% =============================================================================
+\section{Models and training}\label{sec:training}
+
+\subsection{Candidates}
+\begin{itemize}
+  \item \textbf{Logistic regression}: word 1--2-gram TF-IDF (200k) + \code{char\_wb} 3--5-gram
+        TF-IDF (300k) + standardised signals; $C=8$, class-balanced, liblinear.
+  \item \textbf{LightGBM}: word TF-IDF (30k) + raw signals; 600 trees, 63 leaves,
+        learning rate 0.05, column subsampling 0.3, row subsampling 0.8.
+  \item \textbf{Complement NB}: word TF-IDF (100k), $\alpha=0.1$.
+  \item \textbf{Soft-voting ensemble}: weighted mean of the three probabilities (0.5/0.4/0.1).
+        Members are reused, not refitted.
+\end{itemize}
+The stateless preprocessing runs once (in parallel) over the dataset, all candidates are fitted on
+its output, and the champion is re-assembled with the same preprocessing class into one artifact.
+
+\subsection{Protocol}
+Deduplicated data is split 70/10/20, stratified on \emph{corpus}$\times$\emph{label}
+(\TrainRows{} / \ValRows{} / \TestRows{} emails). Candidates are ranked on the
+\textbf{validation} split by recall at the quarantine threshold. The test split is used once per candidate.
+
+\subsection{Choosing thresholds from a false-positive budget}\label{sec:thresholds}
+\begin{algorithm}[H]
+\caption{Threshold at a false-positive budget $\beta$ (flag when $s>\tau$)}
+\begin{algorithmic}[1]
+\Require validation scores of legitimate emails $s^{-}_{(1)}\le\dots\le s^{-}_{(n)}$, budget $\beta\in(0,1)$
+\State $a \gets \min(\lfloor \beta n\rfloor,\ n-1)$ \Comment{number of false positives allowed}
+\State $\tau \gets s^{-}_{(n-a)}$ \Comment{the $(a{+}1)$-th highest legitimate score}
+\State \Return $\tau$ \Comment{at most $a$ legitimate scores are strictly above $\tau$}
+\end{algorithmic}
+\end{algorithm}
+Two budgets give the three-way decision: \emph{phishing} (quarantine) above the
+$\beta=0.5\,\%$ threshold ($\tau=\ThrPhish$ for the champion), \emph{suspicious} (warning
+banner) above the $\beta=3\,\%$ threshold ($\tau=\ThrSusp$), \emph{legitimate} otherwise.
+The strict inequality matters. A property-based test (Hypothesis) found that with
+``$\ge$'' the budget is violated when scores saturate at exactly 1.0.
+
+%% =============================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Leaderboard}
+\begin{table}[H]
+\centering\footnotesize
+\caption{Held-out test split (\TestN{} emails). Thresholds fitted on validation. $\star$ = champion (selected on validation).}
+\label{tab:leaderboard}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+& & & \multicolumn{2}{c}{quarantine ($\beta$=0.5\,\%)} & \multicolumn{2}{c}{warn ($\beta$=3\,\%)} & & \\
+\cmidrule(lr){4-5}\cmidrule(lr){6-7}
+Model & ROC-AUC & PR-AUC & recall & FPR & recall & FPR & Brier & fit (s) \\
+\midrule
+\tablerows{generated/leaderboard.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_roc_pr.pdf}
+  \caption{ROC with a logarithmic FPR axis (left) shows the operationally relevant region. Dashed lines mark the two budgets.}
+  \label{fig:roc}
+\end{figure}
+
+All candidates exceed 0.99 ROC-AUC. Differences appear in the low-FPR region, which is
+where the system operates. The champion (\ChampionName) catches \RecallAtPhish{} of
+malicious test emails at \FprAtPhish{} FPR (precision \PrecisionAtPhish), and
+\RecallAtSusp{} at \FprAtSusp{} FPR for the warning tier.
+
+\begin{figure}[H]
+  \centering
+  \begin{minipage}{0.58\textwidth}\includegraphics[width=\textwidth]{figures/fig_scores.pdf}\end{minipage}\hfill
+  \begin{minipage}{0.40\textwidth}\includegraphics[width=\textwidth]{figures/fig_calibration.pdf}\end{minipage}
+  \caption{Left: champion score distribution (log scale) with thresholds. Right: reliability diagram.
+  Champion Brier score \TestBrier, ECE \TestEce.}
+  \label{fig:scores}
+\end{figure}
+
+\subsection{Per-corpus breakdown (in-distribution)}
+\begin{table}[H]
+\centering\small
+\caption{Champion on the test split, by corpus (quarantine threshold). ``n/a'' marks single-class corpora.}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Corpus & $n$ & malicious & ROC-AUC & recall & FPR \\
+\midrule
+\tablerows{generated/persource.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cross-corpus generalisation}\label{sec:crosscorpus}
+For each corpus, a logistic-regression model is trained on the other four (thresholds fitted
+on their validation split) and evaluated on the held-out corpus. This simulates deployment
+on mail from a different organisation, period and attacker population.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Leave-one-corpus-out (logistic regression).}
+\label{tab:cross}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+& & & & \multicolumn{2}{c}{quarantine} & \multicolumn{2}{c}{warn} \\
+\cmidrule(lr){5-6}\cmidrule(lr){7-8}
+Held-out corpus & $n$ & malicious & ROC-AUC & recall & FPR & recall & FPR \\
+\midrule
+\tablerows{generated/crosscorpus.tex}
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig_cross_corpus.pdf}
+  \caption{Logistic regression: in-distribution (stratified test) vs.\ held-out-corpus performance at the quarantine threshold.}
+  \label{fig:cross}
+\end{figure}
+
+\begin{keyidea}[Reading the cross-corpus results]
+The drop from in-distribution to held-out-corpus performance is the honest estimate of what
+happens when the model meets a new mail stream. The rest of the architecture follows from it:
+rules that do not depend on training data, a semantic second opinion that flags novelty,
+calibrated thresholds re-fitted per deployment, and continuous re-training on analyst labels.
+\end{keyidea}
+
+\subsection{Latency}
+End-to-end single-email latency (preprocessing, scoring, attributions, rules) on one Apple M1
+Pro core: median \LatencyPFifty{}\,ms, p95 \LatencyPNinetyFive{}\,ms. That is compatible with
+inline scoring at the gateway, and the service scales horizontally since it is stateless.
+
+%% =============================================================================
+\section{Semantic search and campaign discovery}\label{sec:semantic}
+The training split is embedded with LSA (256 latent dimensions) into a cosine index. For each
+analysed email the API returns the $k$ most similar labelled emails and a similarity-weighted
+kNN phishing score, independent of the classifier. Strong disagreement between the two scores
+signals a novel campaign, worth an analyst's attention.
+
+Clustering the malicious training emails (MiniBatch $k$-means, $k=12$) and describing each
+cluster with class-based TF-IDF recovers recognisable campaign families
+(\cref{tab:campaigns}) without any supervision.
+
+\begin{table}[H]
+\centering\footnotesize
+\caption{Largest discovered campaigns (unsupervised).}
+\label{tab:campaigns}
+\begin{tabularx}{\textwidth}{@{}rXX@{}}
+\toprule
+Size & Top terms (c-TF-IDF) & Example subject (closest to centroid) \\
+\midrule
+\tablerows{generated/campaigns.tex}
+\bottomrule
+\end{tabularx}
+\end{table}
+
+%% =============================================================================
+\section{Speech-to-Text extension}\label{sec:stt}
+Audio attachments (``You have a new voice message'') and call recordings are transcribed with
+faster-whisper. The transcript is added to \code{Email.transcripts} and goes through the same
+pipeline. The \code{VOICE\_SOCIAL\_ENGINEERING} rule matches bilingual vishing scripts such as
+one-time-code requests, gift cards, remote-access tools and ``stay on the line''. The
+\code{Transcriber} protocol lets an organisation plug in existing transcripts, for example
+from a call-centre or callbot platform, instead of running Whisper.
+
+\begin{pitfall}[Domain shift]
+The text model learned from written email. Transcripts have no punctuation, contain
+disfluencies and inherit ASR errors, especially on 8\,kHz telephone audio. Today, rules carry
+most of the voice signal. Fine-tuning on labelled call transcripts and measuring WER on
+in-domain audio are listed as future work.
+\end{pitfall}
+
+%% =============================================================================
+\section{Engineering and MLOps}\label{sec:mlops}
+
+\subsection{Toolchain}
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}lX@{}}
+\toprule
+Concern & Choice \\
+\midrule
+Environments \& packaging & \textbf{uv}: \code{pyproject.toml} (PEP 621), \code{uv.lock}, dependency groups (PEP 735), extras, \code{uv\_build} backend \\
+Quality gates & Ruff (lint + format, incl.\ bandit security rules), basedpyright (0 errors) \\
+Tests & pytest + Hypothesis property tests; 123 tests, 95\,\% branch coverage, 85\,\% gate \\
+Data & Polars (CSV ingestion, dedup), Parquet (zstd) \\
+ML & scikit-learn, LightGBM, optional sentence-transformers, faster-whisper \\
+Serving & FastAPI + uvicorn, Prometheus metrics, JSON logs, pydantic-settings \\
+Tracking & model card per artifact; optional MLflow \\
+CI/CD & GitHub Actions: lint, type-check, test matrix (py3.11--3.13, Linux/macOS), wheel smoke test, Docker end-to-end test; tag-driven release to GHCR with SBOM and provenance; Dependabot \\
+Deployment & multi-stage non-root image; Kubernetes (Kustomize): S3 init container, probes, HPA, PDB, NetworkPolicy \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Testing strategy}
+Unit tests cover parsers (including malformed charsets and nested MIME), URL analysis,
+lexicons, every rule (positive and negative cases), metrics and splits. Property tests check
+invariants: URL extraction never raises, and thresholds respect the FPR budget for any score
+distribution. Integration tests train all four model families on synthetic data, then exercise the
+artifact (save, load, tamper detection), the API (all endpoints, auth, limits, metrics) and the CLI.
+Optional dependencies (Whisper, sentence-transformers, MLflow) are tested through fakes injected
+into \code{sys.modules}, so CI needs no GPU and no downloads.
+
+\subsection{Artifact integrity}
+Pickled models execute code when loaded. The SHA-256 of \code{model.joblib} is recorded in the
+model card and verified \emph{before} unpickling. In production the digest is also pinned out of
+band (\code{PHISHGUARD\_MODEL\_SHA256}), so replacing both files is not enough to inject code.
+
+%% =============================================================================
+\section{Limitations, ethics and responsible use}
+\begin{itemize}
+  \item \textbf{Data age and language.} Corpora date from 1998 to 2017 and are mostly English.
+        Modern lures (QR codes, HTML smuggling, LLM-written text) and other languages are under-represented.
+  \item \textbf{Label semantics.} Spam, phishing and fraud are mixed. The detector flags
+        \emph{unwanted or malicious} mail.
+  \item \textbf{Adversarial robustness} has not been evaluated (benign-text padding, character perturbations).
+  \item \textbf{Privacy.} Email content is personal data (GDPR). Deploy inside the organisation's
+        perimeter, log verdicts rather than content, and define retention for analyst samples.
+  \item \textbf{Human oversight.} \emph{Suspicious} verdicts go to people. The tool assists and
+        does not replace authentication, sandboxing and user training.
+\end{itemize}
+
+%% =============================================================================
+\section{Future work}
+\begin{enumerate}
+  \item Fine-tune a multilingual transformer (XLM-R, CamemBERT for French) and compare it in the cross-corpus setting.
+  \item Active learning from analyst decisions on \emph{suspicious} mail; champion/challenger promotion with MLflow.
+  \item LLM-assisted triage: retrieval-augmented explanations grounded in the semantic neighbours and threat-intel reports.
+  \item Enrichment service: domain age, URL reputation, attachment sandboxing, kept outside the low-latency path.
+  \item Voice: in-domain WER evaluation, diarisation, segment-level intent scoring for call transcripts.
+  \item Export the linear champion to ONNX; signed model cards (Sigstore); drift dashboards in Grafana.
+\end{enumerate}
+
+\section{Conclusion}
+PhishGuard shows that a carefully engineered classical NLP pipeline, wrapped in rules, semantic
+retrieval and solid MLOps, gives a fast, explainable and deployable phishing detector. The most
+useful result is not the 0.99+ ROC-AUC. It is the cross-corpus gap, which shows where
+in-distribution metrics stop being reliable and why the system is built in layers.
+
+%% =============================================================================
+\appendix
+\section{Glossary (A--Z)}\label{app:glossary}
+\begin{description}[style=nextline,leftmargin=1.2em,itemsep=0.1em]
+\small
+\item[Artifact] the versioned, checksummed file(s) produced by training and loaded by the service.
+\item[Attribution] contribution of one feature to one prediction (here in log-odds).
+\item[BEC] Business Email Compromise: impersonating an executive or supplier to redirect payments.
+\item[Brier score] mean squared error between predicted probabilities and outcomes.
+\item[Calibration] agreement between predicted probabilities and observed frequencies.
+\item[c-TF-IDF] class-based TF-IDF: terms that characterise a cluster compared with the whole corpus.
+\item[Character $n$-gram] sequence of $n$ consecutive characters; robust to obfuscation.
+\item[CI/CD] continuous integration / delivery: automated checks and releases on every change.
+\item[Cosine similarity] angle-based similarity of two vectors; a dot product for unit vectors.
+\item[Cross-corpus evaluation] testing on a data source never seen in training.
+\item[Data leakage] information about the test labels reaching training, which inflates metrics.
+\item[DKIM / DMARC / SPF] sender authentication standards (signature, policy and alignment, allowed IPs).
+\item[ECE] expected calibration error.
+\item[Embedding] dense vector representation of a text in which distance reflects meaning.
+\item[Ensemble] combination of several models' predictions.
+\item[FPR] false-positive rate: share of legitimate emails wrongly flagged.
+\item[Gradient boosting] additive ensemble of trees, each fitting the errors of the previous ones.
+\item[Homograph attack] a look-alike domain using Unicode characters (e.g.\ the Cyrillic letter U+0430 for the Latin ``a''), shown as punycode \code{xn--}.
+\item[IDF] inverse document frequency: rarer terms weigh more.
+\item[Indicator] human-readable red flag produced by a rule, with evidence.
+\item[kNN] $k$-nearest neighbours: classify by the labels of the most similar examples.
+\item[LSA] Latent Semantic Analysis: truncated SVD of the term-document matrix.
+\item[MIME] the standard that structures email bodies into typed parts and attachments.
+\item[Model card] documentation shipped with a model: data, metrics, intended use, limitations.
+\item[NLP] natural-language processing.
+\item[Normalisation] reducing superficial text variation before vectorisation.
+\item[Precision] share of flagged emails that are truly malicious.
+\item[Punycode] ASCII encoding of internationalised domain names (\code{xn--\dots}).
+\item[Recall] share of malicious emails that are flagged (true-positive rate).
+\item[ROC-AUC] area under the ROC curve; ranking quality independent of the threshold.
+\item[Semantic search] retrieval by meaning rather than exact words.
+\item[SHAP] Shapley-value feature attributions; TreeSHAP computes them exactly for trees.
+\item[Shortcut learning] a model exploiting a spurious correlate (e.g.\ corpus identity) instead of the real signal.
+\item[STT] speech-to-text, automatic speech recognition.
+\item[SVD] singular value decomposition, $X=U\Sigma V^\top$.
+\item[TF-IDF] term frequency $\times$ inverse document frequency weighting.
+\item[Threshold] score above which an email is flagged; set here from an FPR budget.
+\item[TOAD] telephone-oriented attack delivery (callback phishing).
+\item[Train/serve skew] features computed differently in training and production.
+\item[Unstructured data] data without a fixed schema: text, HTML, audio.
+\item[uv] fast Python package and project manager with lockfiles.
+\item[VAD] voice-activity detection: finds speech segments in audio.
+\item[Vishing] voice phishing.
+\item[WER] word error rate of speech recognition.
+\item[Whisper] encoder-decoder transformer for multilingual speech recognition.
+\end{description}
+
+\section{Command and API reference}\label{app:ref}
+\begin{lstlisting}[language=bash]
+uv sync                                     # install (exact versions from uv.lock)
+uv run phishguard demo                      # 60-second synthetic demo
+uv run phishguard data build                # raw CSVs -> data/processed/emails.parquet
+uv run phishguard train -c configs/train.yaml
+uv run phishguard predict data/samples/phishing_paypal.eml
+uv run phishguard search "verify your account or it will be suspended" -k 5
+uv run phishguard campaigns
+uv sync --extra stt && uv run phishguard transcribe voicemail.wav
+uv run phishguard serve                     # REST API, OpenAPI docs at /docs
+make check                                  # ruff + basedpyright + pytest (coverage gate)
+make report                                 # regenerate figures/tables + this PDF
+\end{lstlisting}
+
+\begin{center}\small
+\begin{tabularx}{\textwidth}{@{}llX@{}}
+\toprule
+Method & Path & Purpose \\
+\midrule
+GET & \code{/health}, \code{/ready}, \code{/metrics} & liveness, readiness (model loaded), Prometheus \\
+GET & \code{/v1/model} & model card \\
+POST & \code{/v1/analyze} & JSON email $\to$ prediction (attributions, neighbours) \\
+POST & \code{/v1/analyze/batch} & up to 100 emails \\
+POST & \code{/v1/analyze/raw}, \code{/v1/analyze/eml} & raw RFC 5322 body or uploaded file \\
+POST & \code{/v1/analyze/audio} & voicemail / call $\to$ transcript + prediction \\
+POST & \code{/v1/search} & semantic search over the labelled corpus \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section*{References}
+\addcontentsline{toc}{section}{References}
+\begin{enumerate}[label={[\arabic*]},leftmargin=2em,itemsep=0.1em]
+\small
+\item A.~Al-Subaiey, M.~Al-Thani, N.~A.~Alam, K.~F.~Antora, A.~Khandakar, S.~A.~U.~Zaman. \emph{Novel Interpretable and Robust Web-based AI Platform for Phishing Email Detection}. arXiv:2405.11619, 2024.
+\item V.~Metsis, I.~Androutsopoulos, G.~Paliouras. \emph{Spam Filtering with Naive Bayes: Which Naive Bayes?} CEAS, 2006.
+\item I.~Androutsopoulos et al. \emph{An Evaluation of Naive Bayesian Anti-Spam Filtering}. 2000.
+\item J.~D.~M.~Rennie, L.~Shih, J.~Teevan, D.~R.~Karger. \emph{Tackling the Poor Assumptions of Naive Bayes Text Classifiers}. ICML, 2003.
+\item S.~Deerwester, S.~Dumais, G.~Furnas, T.~Landauer, R.~Harshman. \emph{Indexing by Latent Semantic Analysis}. JASIS, 1990.
+\item G.~Ke et al. \emph{LightGBM: A Highly Efficient Gradient Boosting Decision Tree}. NeurIPS, 2017.
+\item S.~M.~Lundberg, S.-I.~Lee. \emph{A Unified Approach to Interpreting Model Predictions}. NeurIPS, 2017.
+\item N.~Reimers, I.~Gurevych. \emph{Sentence-BERT: Sentence Embeddings using Siamese BERT-Networks}. EMNLP, 2019.
+\item A.~Radford et al. \emph{Robust Speech Recognition via Large-Scale Weak Supervision} (Whisper). arXiv:2212.04356, 2022.
+\item M.~Grootendorst. \emph{BERTopic: Neural Topic Modeling with a Class-based TF-IDF Procedure}. arXiv:2203.05794, 2022.
+\item M.~Mitchell et al. \emph{Model Cards for Model Reporting}. FAT*, 2019.
+\item R.~B.~Cialdini. \emph{Influence: The Psychology of Persuasion}. 1984.
+\item P.~Graham. \emph{A Plan for Spam}. 2002.
+\end{enumerate}
+
+\end{document}

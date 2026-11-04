@@ -1,0 +1,41 @@
+# Local stack: API (+ optional analyst UI).
+#   docker compose up --build                  # API on http://localhost:8000/docs
+#   docker compose --profile ui up --build     # + Streamlit UI on http://localhost:8501
+# Models are mounted read-only from ./models (run `phishguard train` or `phishguard demo` first).
+name: phishguard
+
+services:
+  api:
+    build:
+      context: .
+    image: ghcr.io/dmytropalahin/phishguard:local
+    ports:
+      - "8000:8000"
+    environment:
+      PHISHGUARD_LOG_LEVEL: INFO
+      # PHISHGUARD_API_KEY: change-me
+      # PHISHGUARD_MODEL_SHA256: <pin the artifact digest from model_card.json>
+    volumes:
+      - ./models:/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    restart: unless-stopped
+
+  ui:
+    profiles: ["ui"]
+    build:
+      context: .
+      args:
+        EXTRAS: ui
+    image: ghcr.io/dmytropalahin/phishguard-ui:local
+    command: ["ui", "--host", "0.0.0.0", "--port", "8501"]
+    ports:
+      - "8501:8501"
+    environment:
+      PHISHGUARD_API_URL: http://api:8000
+    depends_on:
+      api:
+        condition: service_healthy
