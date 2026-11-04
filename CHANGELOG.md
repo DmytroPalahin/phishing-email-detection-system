@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+- CI/CD: bump all GitHub Actions to their current majors (Node 24 runtime): `checkout` v7,
+  `upload-artifact` v7, `setup-buildx` v4, `build-push` v7, `setup-qemu` v4, `login` v4,
+  `metadata` v6, `action-gh-release` v3. `setup-uv` is pinned to the immutable `v10.3.3`
+  (floating major tags are no longer published from v8 on).
+- Dependabot groups updates into one PR per ecosystem instead of one PR per dependency.
+
 ### Fixed
 - `src/phishguard/models/` was excluded by an unanchored `models/` rule in `.gitignore`; root-level
   ignore patterns are now anchored with `/`.
