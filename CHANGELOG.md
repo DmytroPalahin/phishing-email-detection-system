@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+- `src/phishguard/models/` was excluded by an unanchored `models/` rule in `.gitignore`; root-level
+  ignore patterns are now anchored with `/`.
+- macOS CI: install the OpenMP runtime (`libomp`) that LightGBM needs; a missing runtime now raises a
+  clear `ImportError` with the install command instead of an opaque `dlopen` error.
+
 ## [1.0.0] - 2026-11-04
 
 Complete rewrite of the notebook prototype into a production-grade system.

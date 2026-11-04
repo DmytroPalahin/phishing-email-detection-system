@@ -23,7 +23,6 @@ from collections.abc import Mapping
 from typing import Any
 
 import numpy as np
-from lightgbm import LGBMClassifier
 from sklearn.base import BaseEstimator, ClassifierMixin
 from sklearn.compose import ColumnTransformer
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -33,6 +32,7 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import StandardScaler
 
 from phishguard.features.extractor import NUMERIC_FEATURES, EmailPreprocessor
+from phishguard.models._lightgbm import LGBMClassifier
 from phishguard.models.specs import LightGBMSpec, LogRegSpec, ModelSpecs, NaiveBayesSpec
 
 CHAR_WINDOW = 3_000
