@@ -1,0 +1,30 @@
+name: 🐛 Bug report
+description: Something does not work as documented.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Include the command or API call and the full output.
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `phishguard version` and the model card version (`GET /v1/model`).
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [ingestion, features / rules, model / training, semantic search, speech-to-text, API, CLI, deployment, docs]
+  - type: textarea
+    id: email
+    attributes:
+      label: Sample email (redacted)
+      description: Never paste real personal data. Redact addresses and names.

@@ -1,0 +1,17 @@
+From: "Service Facturation" <facturation@secure-renouvellement.xyz>
+To: client@example.fr
+Subject: Votre abonnement a été renouvelé - Facture n°88412
+Date: Wed, 04 Nov 2026 08:30:00 +0100
+MIME-Version: 1.0
+Content-Type: text/plain; charset="utf-8"
+
+Bonjour,
+
+Votre abonnement annuel a été renouvelé automatiquement. Un paiement de 399,99 €
+sera débité de votre carte bancaire aujourd'hui.
+
+Si vous n'êtes pas à l'origine de cette commande, appelez immédiatement notre
+service client au +33 1 84 88 12 34 pour annuler et obtenir un remboursement.
+
+Cordialement,
+Service Facturation

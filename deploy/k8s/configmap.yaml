@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: phishguard-config
+data:
+  # Where the init container fetches the artifact from.
+  MODEL_BUCKET: my-ml-artifacts
+  MODEL_PREFIX: phishguard/1.0.0
+  # Runtime settings (see src/phishguard/settings.py).
+  PHISHGUARD_MODEL_DIR: /models/champion
+  PHISHGUARD_INDEX_DIR: /models/index
+  PHISHGUARD_LOG_LEVEL: INFO
+  PHISHGUARD_LOG_JSON: "true"
+  PHISHGUARD_SIMILAR_K: "5"
+  # Pin the artifact digest (copy `artifact_sha256` from model_card.json):
+  # PHISHGUARD_MODEL_SHA256: "<sha256>"

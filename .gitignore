@@ -1,253 +1,58 @@
-# local configuration
-conf/**/local/**
-!conf/**/local/.gitkeep
+# ── Data & artifacts (large / third-party licensed): never committed ─────────
+data/*
+!data/README.md
+!data/samples/
+# Leading "/" anchors to the repo root: a bare `models/` also matched src/phishguard/models/.
+/models/
+/mlruns/
+# Training reports ARE committed (small, reviewable), except bulky score dumps.
+/reports/**/*.parquet
+/reports/quick/
 
-# directories
-data/**
-logs/**
-creds/**
-# except thiers subfolders
-!data/**/
-!logs/**/
-!creds/**/
+# Local-only material (old prototype, personal notes): never committed
+/legacy/
+/private/
+/.conda/
 
-# keep git
-!.gitkeep
-# github
-.github/
-
-# IDE settings
-.idea/
-*.iml
-out/
-.idea_modules/
-
-# macOS
-.DS_Store
-.AppleDouble
-.LSOverride
-Icon
-.Trashes
-
-# windows
-Thumbs.db
-ehthumbs.db
-Desktop.ini
-$RECYCLE.BIN/
-*.cab
-
-# linux
-*~
-
-# vim
-.*.swp
-.*.swo
-.*.swn
-# emacs
-.#*
-\#*\#
-/.emacs.desktop
-/.emacs.desktop.lock
-/.emacs.d/
-/.emacs~
-/.emacs.bak
-/.emacs.autosave
-*.elc
-# pycharm
-.idea/
-*.iml
-*.ipr
-*.iws
-*.bak
-*.swp
-*.mtb
-*.db
-
-# c extensions
-*.so
-*.dylib
-
-# python
+# ── Python ───────────────────────────────────────────────────────────────────
 __pycache__/
-*.pyc
-*.pyo
 *.py[cod]
-*$py.class
-
-# packaging
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
+*.egg-info/
+.venv
+/build/
+/dist/
 .eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-pip-wheel-metadata/
-share/python-wheels/
-*.egg-info
-.installed.cfg
-*.egg
-MANIFEST
 
-# pyinstaller
-*.manifest
-*.spec
-
-# installer logs
-pip-log.txt
-pip-delete-this-directory.txt
-
-# unit test / coverage reports
-htmlcov/
-.tox/
-.nox/
+# ── Tooling ──────────────────────────────────────────────────────────────────
+.pytest_cache/
+.ruff_cache/
+.hypothesis/
 .coverage
 .coverage.*
-.cache
-nosetests.xml
 coverage.xml
-*.cover
-.hypothesis/
-
-# translations
-*.mo
-*.pot
-
-# django
-*.log
-local_settings.py
-db.sqlite3
-db.sqlite3-journal
-.static_storage/
-.media/
-.media_storage/
-
-# flask
-instance/
-.webassets-cache
-
-# scrapy
-.scrapy
-
-# sphinx
-docs/_build/
-
-# pybuilder
-target/
-
-# jupyter notebook
-.ipynb_checkpoints
-
-# ipython
-profile_default/
-ipython_config.py
-.ipython/profile_default/history.sqlite
-.ipython/profile_default/startup/
-
-# pyenv
-.python-version
-
-# pipenv
-Pipfile.lock
-
-# celery
-celerybeat-schedule
-
-# sageMath
-.sage-mathcloud/
-.sage.py
-
-# environments
+junit.xml
+htmlcov/
+.ipynb_checkpoints/
 .env
-.venv
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-ENV.bak/
-.conda
-# environment.yml
 
-# mkdocs
-/site
+# ── LaTeX build files ────────────────────────────────────────────────────────
+docs/report/*.aux
+docs/report/*.log
+docs/report/*.out
+docs/report/*.toc
+docs/report/*.fls
+docs/report/*.fdb_latexmk
+docs/report/*.synctex.gz
+docs/report/*.bbl
+docs/report/*.blg
+docs/report/*.lof
+docs/report/*.lot
 
-# mypy
-.mypy_cache/
-.pytest_cache/
-mlruns/
-dataset/
-exploration/
-
-# kedro-viz
-stats.json
-.viz
-env*
-post_init_vars
-vars.json
-notebooks/**
-
-# pyre
-.pyre/
-
-# vscode
-.vscode
-.vscode-test
-*.code-workspace
-.vscode/extensions.json
-.vscode/settings.json
-
-# extensions
-out
-dist
-node_modules
-.vscode-test*
-.node_modules*
-.nodejs
-*.node
-*.npm
-*.yarn
-*.yarn-integrity
-*.yarnrc
-*.qps-ploc.json
-l10n/bundle.l10n.json
-.nvmrc
-.npmrc
-.prettieignore
-.prettierrc
-prettier.config.js
-pull_request_template.md
-# *.vsix
-# .eslintignore
-# .eslintrc.js
-# .vscodeignore
-
-# latex
-*.aux          
-*.bbl          
-*.blg          
-*.fdb_latexmk  
-*.fls          
-*.log          
-*.out          
-*.toc          
-*.gz           
-*.synctex.gz
-
-# temp
-*.tmp       
-*.bak       
+# ── OS / IDE ─────────────────────────────────────────────────────────────────
+.DS_Store
+.idea/
+.vscode/
 *.swp
-*.tgz    
 
-# other
-screenlog*
-instances
-labels
-predictions
+# Local agent tooling
+.claude/

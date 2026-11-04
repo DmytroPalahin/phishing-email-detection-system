@@ -1,0 +1,12 @@
+# Fast iteration config (~1-2 min on a laptop): smaller vocabularies, no cross-corpus.
+dataset: data/processed/emails.parquet
+output_dir: models
+reports_dir: reports/quick
+candidates: [logreg, naive_bayes, ensemble]
+models:
+  logreg: {word_max_features: 50000, char_max_features: 50000}
+  naive_bayes: {max_features: 50000}
+  ensemble:
+    members: {logreg: 0.8, naive_bayes: 0.2}
+cross_corpus: {enabled: false}
+semantic: {enabled: true, n_components: 128, n_campaigns: 8}
