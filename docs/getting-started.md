@@ -50,7 +50,7 @@ uv run phishguard train -c configs/train.yaml # → models/champion, models/inde
 cat reports/leaderboard.md
 ```
 
-Iterating on features? `uv run phishguard train -c configs/quick.yaml` takes about 3 minutes.
+Iterating on features? `uv run phishguard train -c configs/quick.yaml` takes about 5 minutes and writes to `models/quick/`, so the champion stays untouched.
 
 ## 4. Analyse emails from the CLI
 
