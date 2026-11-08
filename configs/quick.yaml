@@ -1,6 +1,6 @@
-# Fast iteration config (~1-2 min on a laptop): smaller vocabularies, no cross-corpus.
+# Fast iteration config (~5 min on a laptop): smaller vocabularies, no cross-corpus.
 dataset: data/processed/emails.parquet
-output_dir: models
+output_dir: models/quick        # never overwrite the champion in models/
 reports_dir: reports/quick
 candidates: [logreg, naive_bayes, ensemble]
 models:

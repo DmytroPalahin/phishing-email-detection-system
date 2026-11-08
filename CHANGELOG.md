@@ -6,7 +6,14 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `docs/concepts.md`: the whole project step by step (what it is, where it is in the code, how to
+  see it), with interview-style questions and answers.
+- `docs/exercises.md`: hands-on tasks to observe, break and extend the project, in four levels.
+
 ### Changed
+
 - CI/CD: bump all GitHub Actions to their current majors (Node 24 runtime): `checkout` v7,
   `upload-artifact` v7, `setup-buildx` v4, `build-push` v7, `setup-qemu` v4, `login` v4,
   `metadata` v6, `action-gh-release` v3. `setup-uv` is pinned to the immutable `v10.3.3`
@@ -14,16 +21,20 @@ All notable changes to this project are documented here. The format follows
 - Dependabot groups updates into one PR per ecosystem instead of one PR per dependency.
 
 ### Fixed
+
 - `src/phishguard/models/` was excluded by an unanchored `models/` rule in `.gitignore`; root-level
   ignore patterns are now anchored with `/`.
 - macOS CI: install the OpenMP runtime (`libomp`) that LightGBM needs; a missing runtime now raises a
   clear `ImportError` with the install command instead of an opaque `dlopen` error.
+- `configs/quick.yaml` wrote its artifacts to `models/` and could overwrite the champion; it now
+  writes to `models/quick/`. Its documented run time is corrected to ~5 min (measured).
 
 ## [1.0.0] - 2026-11-04
 
 Complete rewrite of the notebook prototype into a production-grade system.
 
 ### Added
+
 - **Ingestion** of unstructured email: RFC 5322/MIME (`.eml`), `.mbox`, raw bytes and JSON;
   HTML→text with `(href, text)` link extraction, attachments metadata, defanged URLs.
 - **Text normalisation** with entity masking (URL, e-mail, money, phone, number) and
@@ -58,15 +69,18 @@ Complete rewrite of the notebook prototype into a production-grade system.
   ADRs, and a LaTeX technical report.
 
 ### Changed
+
 - Migrated from conda + setuptools to **uv** (ADR-0001).
 - Replaced the hand-written inference path with a single serialised pipeline (ADR-0002).
 
 ### Removed
+
 - TensorFlow/Keras LSTM (ADR-0003), `setup.py`, `environment.yml`.
 
 ## [0.0.1] - 2024-05-24
 
 ### Added
+
 - Notebook prototype: TF-IDF + LightGBM, Naive Bayes and LSTM on the public corpora.
 
 [Unreleased]: https://github.com/DmytroPalahin/phishing-email-detection-system/compare/v1.0.0...HEAD
