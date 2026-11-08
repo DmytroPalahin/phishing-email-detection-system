@@ -36,6 +36,7 @@ from prometheus_client import (
     Histogram,
     generate_latest,
 )
+from starlette.concurrency import run_in_threadpool
 
 from phishguard import __version__
 from phishguard.api.schemas import BatchIn, BatchOut, EmailIn, Health, SearchIn, SearchOut
@@ -237,7 +238,9 @@ def create_app(settings: Settings | None = None, service: AnalysisService | None
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "Message too large")
         if not raw.strip():
             raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, "Empty message")
-        return _record(svc.analyze_raw(raw), "raw")
+        # Parsing and scoring are CPU-bound: run them in the threadpool so this
+        # `async` endpoint never blocks the event loop (other requests keep flowing).
+        return _record(await run_in_threadpool(svc.analyze_raw, raw), "raw")
 
     @app.post("/v1/analyze/eml", tags=["analysis"], dependencies=secured)
     async def analyze_eml(
@@ -247,7 +250,7 @@ def create_app(settings: Settings | None = None, service: AnalysisService | None
         raw = await file.read(settings.max_request_bytes + 1)
         if len(raw) > settings.max_request_bytes:
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File too large")
-        return _record(svc.analyze_raw(raw), "eml")
+        return _record(await run_in_threadpool(svc.analyze_raw, raw), "eml")
 
     @app.post(
         "/v1/analyze/audio",
@@ -264,7 +267,8 @@ def create_app(settings: Settings | None = None, service: AnalysisService | None
         if len(audio) > settings.max_request_bytes:
             raise HTTPException(status.HTTP_413_CONTENT_TOO_LARGE, "File too large")
         try:
-            result = svc.analyze_audio(audio)
+            # Speech-to-text takes seconds of CPU: never run it on the event loop.
+            result = await run_in_threadpool(svc.analyze_audio, audio)
         except FeatureUnavailableError as exc:
             raise HTTPException(status.HTTP_501_NOT_IMPLEMENTED, str(exc)) from exc
         _record(result.prediction, "voice")
