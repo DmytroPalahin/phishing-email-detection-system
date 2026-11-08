@@ -424,9 +424,10 @@ See it: `make test`, `make cov`.
 
 ### 25. CI/CD (GitHub Actions)
 
-- `ci.yml`, on every PR and push to `main`: lint + types → tests (Python 3.11–3.13 on Linux,
-  3.13 on macOS) → wheel build and smoke test → **Docker end-to-end test** (build the image,
-  train a demo model inside it, serve it, call `/v1/analyze`).
+- `ci.yml`, on every PR and push to `main`: lint + types → tests (Python 3.11–3.13 on Linux;
+  3.13 on macOS only for pushes to `main`, because macOS minutes cost 10× on private repos) →
+  wheel build and smoke test → **Docker end-to-end test** (build the image, train a demo model
+  inside it, serve it, call `/v1/analyze`). Every job has a `timeout-minutes` limit.
 - `release.yml`, on a `vX.Y.Z` tag: check the tag matches `pyproject.toml`, build a multi-arch image
   (amd64/arm64) with SBOM and provenance, push it to GHCR, create a GitHub Release from the CHANGELOG.
 - Dependabot: one grouped PR per ecosystem per week.
