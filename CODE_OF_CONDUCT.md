@@ -6,6 +6,6 @@ This project adopts the [Contributor Covenant, version 2.1](https://www.contribu
 gracefully, and focus on what is best for the community. Harassment, discriminatory
 language, personal attacks and publishing others' private information are not tolerated.
 
-**Reporting:** email **dmytro.palahin@gmail.com**. All reports are reviewed promptly and
+**Reporting:** email **<dmytro.palahin@gmail.com>**. All reports are reviewed promptly and
 kept confidential. Maintainers may remove, edit or reject contributions that do not follow
 this code, and may ban contributors temporarily or permanently for repeated or severe violations.

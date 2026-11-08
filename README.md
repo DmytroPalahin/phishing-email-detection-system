@@ -47,7 +47,7 @@ $ phishguard predict data/samples/phishing_paypal.eml          # output condense
 ## ✨ Highlights
 
 | | |
-|---|---|
+| --- | --- |
 | 📨 **Email processing** | Robust RFC 5322/MIME, `.mbox`, HTML→text, link `(href, text)` pairs, attachments, defanged URLs. It never crashes on malformed mail. |
 | 🧠 **NLP classification** | Word + character TF-IDF with 30 engineered signals, logistic regression / LightGBM / Complement NB / soft-voting ensemble, **0.9997 ROC-AUC** |
 | 🔍 **Explainability** | 18 rule-based indicators with evidence, plus **exact** per-prediction attributions (linear and TreeSHAP) |
@@ -65,7 +65,7 @@ Thresholds are fitted on validation data from a **false-positive budget**: 0.5 %
 legitimate mail quarantined, 3 % shown with a warning banner.
 
 | Model | ROC-AUC | PR-AUC | Recall @ quarantine | FPR @ quarantine | Recall @ warn | FPR @ warn | Brier |
-|---|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- | --- |
 | **Ensemble** 🏆 | **0.9997** | **0.9998** | **99.13 %** | 0.54 % | **99.85 %** | 2.72 % | **0.0057** |
 | Logistic regression | 0.9996 | 0.9997 | 98.61 % | 0.48 % | 99.77 % | 2.52 % | 0.0066 |
 | LightGBM | 0.9996 | 0.9997 | 98.45 % | 0.38 % | 99.79 % | 2.71 % | 0.0062 |
@@ -78,7 +78,7 @@ legitimate mail quarantined, 3 % shown with a warning banner.
 **The honest part: cross-corpus generalisation.** Train on four corpora, test on the fifth:
 
 | Held-out corpus | ROC-AUC | Recall @ quarantine | FPR @ quarantine |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | CEAS 2008 | 0.767 | 99.96 % | 91.6 % |
 | Enron-Spam | 0.913 | 79.1 % | 15.0 % |
 | Ling-Spam | 0.978 | 79.0 % | 2.0 % |
@@ -156,6 +156,7 @@ docker compose up --build                  # API on :8000, ./models mounted read
 docker compose --profile ui up --build     # + Streamlit analyst console on :8501
 kubectl apply -k deploy/k8s                # probes, HPA, PDB, NetworkPolicy, S3 model init container
 ```
+
 See [docs/deployment.md](docs/deployment.md).
 </details>
 
@@ -191,10 +192,11 @@ flowchart LR
 <summary><b>The 18 indicators</b></summary>
 
 | Severity | Indicators |
-|---|---|
+| --- | --- |
 | 🔴 high | `LINK_TEXT_MISMATCH`, `DISPLAY_NAME_SPOOF`, `AUTHENTICATION_FAILURE`, `IP_ADDRESS_URL`, `URL_WITH_AT_SYMBOL`, `PUNYCODE_DOMAIN`, `DANGEROUS_ATTACHMENT`, `VOICE_SOCIAL_ENGINEERING`, `CREDENTIAL_REQUEST` (with a link or form) |
 | 🟠 medium | `URGENT_LANGUAGE`, `THREAT_LANGUAGE`, `FINANCIAL_LURE`, `BRAND_IMPERSONATION`, `REPLY_TO_MISMATCH`, `CALLBACK_PHISHING`, `SHORTENED_URL`, `NONSTANDARD_PORT` |
 | 🔵 low | `SUSPICIOUS_TLD`, `ARCHIVE_ATTACHMENT` |
+
 </details>
 
 Unsupervised **campaign discovery** (k-means on LSA embeddings + class-based TF-IDF) recovers
@@ -232,7 +234,7 @@ software, replica watches, stock pump-and-dump, and the 2008 fake-CNN-alert camp
 ## 🧪 Engineering quality
 
 | | |
-|---|---|
+| --- | --- |
 | Environment | **uv** with `uv.lock` (reproducible), PEP 621/735, `src/` layout, optional extras for heavy features |
 | Code quality | **Ruff** (lint + format, including bandit security rules), **basedpyright** with 0 errors, Google docstrings |
 | Tests | **123 tests**, **95 % branch coverage** (85 % gate), Hypothesis property tests, fakes for optional dependencies |
@@ -249,8 +251,10 @@ make help      # all developer commands
 ## 📚 Documentation
 
 | | |
-|---|---|
+| --- | --- |
 | [Getting started](docs/getting-started.md) | install, demo, training, CLI, API, extras |
+| [**Concepts, step by step**](docs/concepts.md) | every stage from raw email to Kubernetes: what, where in the code, how to see it, plus interview questions |
+| [Exercises](docs/exercises.md) | observe, break and extend the project, level by level |
 | [Architecture](docs/architecture.md) | design principles, module map, request lifecycle, scaling |
 | [Data](docs/data.md) | corpora, cleaning, leakage and shortcut pitfalls |
 | [Modeling](docs/modeling.md) | features, models, evaluation protocol, limitations |

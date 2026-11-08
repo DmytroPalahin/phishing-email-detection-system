@@ -38,7 +38,7 @@ data: ## Build data/processed/emails.parquet from data/raw/*.csv
 train: data ## Full training run (≈15–20 min on a laptop, incl. cross-corpus)
 	$(UV) run phishguard train --config configs/train.yaml
 
-train-quick: ## Fast iteration (≈3 min)
+train-quick: ## Fast iteration (≈5 min, writes to models/quick)
 	$(UV) run phishguard train --config configs/quick.yaml
 
 demo: ## 60-second demo on synthetic data
