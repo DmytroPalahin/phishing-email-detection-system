@@ -53,7 +53,7 @@ jq -r .artifact_sha256 models/champion/model_card.json   # → PHISHGUARD_MODEL_
 ```mermaid
 flowchart LR
     PR[push / PR] --> L[lint<br/>uv lock --check · ruff · basedpyright]
-    PR --> T[tests<br/>py3.11–3.13 · ubuntu + macOS<br/>coverage ≥ 85 %]
+    PR --> T[tests<br/>py3.11–3.13 · ubuntu<br/>+ macOS on main<br/>coverage ≥ 85 %]
     L & T --> B[build<br/>uv build · wheel smoke test]
     L & T --> D[docker<br/>build · train demo model in container<br/>serve · curl /v1/analyze]
     TAG[tag vX.Y.Z] --> R[release<br/>version check · multi-arch image → GHCR<br/>SBOM + provenance · GitHub Release from CHANGELOG]
