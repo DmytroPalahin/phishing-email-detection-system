@@ -14,6 +14,9 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
+- CI: the macOS test job runs on pushes to `main` and manual runs only (macOS minutes are billed
+  10× on private repositories); pull requests run lint, Linux tests, build and Docker. Every job
+  now has a `timeout-minutes` limit so a hung job cannot burn the Actions budget.
 - CI/CD: bump all GitHub Actions to their current majors (Node 24 runtime): `checkout` v7,
   `upload-artifact` v7, `setup-buildx` v4, `build-push` v7, `setup-qemu` v4, `login` v4,
   `metadata` v6, `action-gh-release` v3. `setup-uv` is pinned to the immutable `v10.3.3`
