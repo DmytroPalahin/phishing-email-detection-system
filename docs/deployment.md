@@ -3,7 +3,7 @@
 ## Artifacts
 
 | Artifact | Produced by | Contents |
-|---|---|---|
+| --- | --- | --- |
 | `models/champion/` | `phishguard train` | `model.joblib` (full pipeline), `model_card.json` (metrics, thresholds, SHA-256, environment) |
 | `models/index/` | `phishguard train` | `encoder.joblib`, `embeddings.npy`, `metadata.parquet`, `index.json` |
 | `ghcr.io/<owner>/phishguard:<version>` | `release.yml` on tag `vX.Y.Z` | API image, multi-arch (amd64/arm64), SBOM + provenance |
@@ -32,7 +32,7 @@ kubectl -n phishguard port-forward svc/phishguard-api 8000:80
 ```
 
 | Manifest | Purpose |
-|---|---|
+| --- | --- |
 | `deployment.yaml` | init container syncs the model from **S3** into an `emptyDir`; API container read-only, non-root, all capabilities dropped; readiness `/ready`, liveness `/health`, startup probe |
 | `configmap.yaml` | `PHISHGUARD_*` settings, model bucket/prefix, **pinned SHA-256** |
 | `hpa.yaml` | CPU-based autoscaling 2 → 10 replicas |
@@ -73,7 +73,7 @@ flowchart LR
 ## Operating the model
 
 | Signal | Where | Action |
-|---|---|---|
+| --- | --- | --- |
 | Verdict mix drifts (`phishguard_verdicts_total`) | Prometheus / Grafana | Investigate a new campaign or broken upstream parsing |
 | `semantic_score` and `score` disagree often | API logs | Novel campaign: sample for analyst labelling |
 | p95 latency up (`phishguard_request_seconds`) | Prometheus | Check oversized emails; scale the HPA |
