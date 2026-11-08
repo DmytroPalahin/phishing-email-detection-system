@@ -383,6 +383,10 @@ Where: `src/phishguard/service.py` (`AnalysisService.from_settings`, `analyze`, 
   (413) checked on `Content-Length` **and** on the body itself (chunked uploads have no length).
 - Observability: `/metrics` for Prometheus (requests, latency histogram, verdicts per channel),
   `x-request-id` and `x-process-time-ms` headers, JSON logs.
+- **Sync vs async endpoints**: FastAPI runs plain `def` endpoints in a threadpool, but `async def`
+  endpoints run *on* the event loop. Those that must `await` the upload (`/raw`, `/eml`, `/audio`)
+  therefore hand the CPU-bound work to `run_in_threadpool`; otherwise a 1 s transcription would
+  freeze every other request for 1 s. `test_cpu_bound_work_does_not_block_the_event_loop` measures it.
 - Gotcha met while building it: with `from __future__ import annotations`, a dependency alias
   defined *inside* the factory cannot be resolved by FastAPI. It must live at module level.
 
@@ -409,7 +413,7 @@ See it: `uv run phishguard serve`, then open http://127.0.0.1:8000/docs.
 
 ### 24. Testing strategy
 
-- **123 tests, 95 % branch coverage** (CI fails below 85 %).
+- **124 tests, 95 % branch coverage** (CI fails below 85 %).
 - **Unit**: parsers (bad charsets, nested MIME, mbox), URL analysis, lexicons, **every rule with a
   positive and a negative case**, metrics, splits.
 - **Property-based (Hypothesis)**: generated inputs check invariants, for example "URL

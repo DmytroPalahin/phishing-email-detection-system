@@ -25,6 +25,10 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
+- API: `/v1/analyze/raw`, `/v1/analyze/eml` and `/v1/analyze/audio` are `async` endpoints but ran
+  CPU-bound parsing, scoring and speech-to-text directly, freezing the event loop (a 1 s
+  transcription stalled every other request for 1 s). That work now runs in the threadpool; a
+  regression test measures the event-loop freeze with a heartbeat coroutine.
 - `src/phishguard/models/` was excluded by an unanchored `models/` rule in `.gitignore`; root-level
   ignore patterns are now anchored with `/`.
 - macOS CI: install the OpenMP runtime (`libomp`) that LightGBM needs; a missing runtime now raises a

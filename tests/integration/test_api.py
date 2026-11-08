@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+import asyncio
+import time
 from pathlib import Path
 
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 from pydantic import SecretStr
@@ -147,3 +150,50 @@ def test_service_loads_from_settings(training_run, tmp_path: Path) -> None:
     settings = Settings(model_dir=Path(result.artifact_dir), index_dir=Path(result.index_dir))
     with TestClient(create_app(settings)) as client:
         assert client.get("/ready").json()["semantic_index"] is True
+
+
+class SlowTranscriber(FakeTranscriber):
+    """Holds its thread like real, CPU-bound speech recognition does."""
+
+    def __init__(self, seconds: float) -> None:
+        super().__init__()
+        self.seconds = seconds
+
+    def transcribe(self, audio: object) -> object:
+        time.sleep(self.seconds)
+        return super().transcribe(audio)
+
+
+@pytest.fixture
+def anyio_backend() -> str:
+    return "asyncio"
+
+
+async def _heartbeat(stop: asyncio.Event) -> float:
+    """Tick every 10 ms; return the longest gap, i.e. how long the event loop was frozen."""
+    longest, last = 0.0, time.perf_counter()
+    while not stop.is_set():
+        await asyncio.sleep(0.01)
+        now = time.perf_counter()
+        longest, last = max(longest, now - last), now
+    return longest
+
+
+@pytest.mark.anyio
+async def test_cpu_bound_work_does_not_block_the_event_loop(
+    service: AnalysisService, tmp_path: Path
+) -> None:
+    """A 1 s transcription must run off the event loop, so other requests keep flowing."""
+    svc = AnalysisService(service.detector, service.index, SlowTranscriber(1.0))
+    app = create_app(Settings(model_dir=tmp_path, index_dir=None), svc)
+    async with app.router.lifespan_context(app):
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            stop = asyncio.Event()
+            heartbeat = asyncio.create_task(_heartbeat(stop))
+            files = {"file": ("vm.wav", wav_bytes(), "audio/wav")}
+            response = await client.post("/v1/analyze/audio", files=files)
+            stop.set()
+            frozen = await heartbeat
+    assert response.status_code == 200
+    assert frozen < 0.5, f"event loop frozen for {frozen:.2f}s during a request"
